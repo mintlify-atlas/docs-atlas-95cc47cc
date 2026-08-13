@@ -1,0 +1,104 @@
+---
+title: "Diagnose and Monitor a Celld Fleet"
+sidebarTitle: "Diagnose"
+description: "Use celld diagnose to probe all nodes, inspect node leases, and identify unreachable peers, protocol mismatches, and expired records."
+---
+
+`celld diagnose` reads the node leases from the fleet bucket and sends a signed direct probe to each live peer. It does not acquire a lease, does not take ownership of any cell, and does not change state — it is a read-only inspection tool.
+
+## Running diagnose
+
+Point `celld diagnose` at your bucket using the same credential variables you use to start nodes:
+
+```sh
+celld diagnose \
+  --bucket "$CELLD_BUCKET" \
+  --endpoint "$S3_ENDPOINT" \
+  --region "$AWS_REGION"
+```
+
+To restrict the probe to specific nodes, pass `--peer NODE_ID` one or more times:
+
+```sh
+celld diagnose \
+  --bucket "$CELLD_BUCKET" \
+  --endpoint "$S3_ENDPOINT" \
+  --region "$AWS_REGION" \
+  --peer node-a \
+  --peer node-b
+```
+
+## What it reports
+
+For each node lease found in the bucket, `celld diagnose` attempts a direct probe and reports:
+
+- **Expired records** — node leases whose TTL has passed and that no live node has renewed
+- **Malformed or unsafe advertised addresses** — addresses that are structurally invalid or that contain a literal public IP without `CELLD_UNSAFE_PUBLIC_ADVERTISE=1`
+- **Unreachable peers** — nodes whose advertised address did not respond within the probe deadline
+- **Authentication failures** — probes that reached a node but failed HMAC verification, indicating a mismatched peer-auth secret or a clock that is too far skewed
+- **Protocol version mismatches** — nodes running a different internal protocol version that is incompatible with the probing node
+
+Each node line in the output also includes the following live counters sampled from the probed process:
+
+| Field | Meaning |
+| --- | --- |
+| `restoring` | Cold routes currently holding an activation permit or waiting for one |
+| `resident` | Cells currently resident in memory |
+| `websockets` | Open WebSocket connections |
+| `rss` | Resident set size of the node process |
+| `cpu` | CPU utilisation sample |
+| `fds` | Open file-descriptor count |
+| `pressure` | Memory-pressure indicator |
+| `shedding` | Whether the node is currently shedding cells due to pressure |
+
+## The `restoring` field and rolling updates
+
+The `restoring` value counts each cold route that holds an activation permit or is waiting for one. Because a capacity waiter already holds a permit, each cold route is counted exactly once — there is no double counting.
+
+During a rolling update you must wait for every node to report `restoring=0` before restarting the next node. This ensures that the cold work that began on the current node finishes before the next restart removes more warm capacity from the fleet.
+
+<Note>
+  A node with `restoring > 0` is still activating cells from cold storage. Restarting it before that number reaches zero shortens the warm-capacity window for the fleet and forces those cells to activate from scratch on another node.
+</Note>
+
+A safe rolling-update loop looks like this:
+
+```sh
+# For each node in the fleet:
+#   1. Send SIGTERM to the node.
+#   2. Poll /state on the next-to-restart node until restoring=0.
+#   3. Restart that node, wait for /__celld/health to return 200.
+#   4. Move to the next node.
+```
+
+## Internal operator API
+
+The internal listener exposes an unauthenticated operator API. All paths below are on the `--internal-listen` address.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/state` | Reports current occupancy, eviction, and restoration values. Remains available throughout a graceful shutdown drain. |
+| `GET` | `/cell/NAME` | Resolves or activates a named cell for an operator check. |
+| `POST` | `/evict/NAME` | Evicts a resident cell immediately. |
+| `GET` | `/do/NAME` | Sends a direct Durable Object request to the named cell. |
+| `POST` | `/shutdown` | Starts a graceful ownership handoff, identical to SIGTERM. |
+| `POST` | `/shutdown?handoff=preserve` | Prepares a clean same-node reload and keeps the ownership records intact. |
+| `GET` | `/__celld/probe` | Serves the signed diagnostic probe consumed by `celld diagnose`. |
+
+A `/state` response looks like this:
+
+```json
+{
+  "occupied": 42,
+  "evicting": 0,
+  "restoring": 3
+}
+```
+
+<Warning>
+  The operator API has no authentication. Any client that can reach the internal listener can inspect node state, activate or evict cells, or stop the process. Restrict access with a firewall rule or a private network overlay. Do not expose the internal listener to the public internet.
+</Warning>
+
+<Note>
+  The operator API is an alpha interface. A release can change its paths or response formats without notice. Keep your operator tooling and the celld release at the same version.
+</Note>

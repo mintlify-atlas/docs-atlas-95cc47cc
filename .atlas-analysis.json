@@ -1,0 +1,104 @@
+{
+  "projectType": "infrastructure",
+  "projectName": "Celld",
+  "projectDescription": "A self-hosted, distributed Durable Objects runtime that runs Cloudflare Workers on your own machines, backed by S3-compatible or Google Cloud Storage object storage.",
+  "theme": "aspen",
+  "primaryColor": "#547c64",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Object Storage",
+            "pages": [
+              "storage/s3-compatible",
+              "storage/google-cloud"
+            ]
+          },
+          {
+            "group": "Deploying & Running",
+            "pages": [
+              "running/deploy",
+              "running/start-node",
+              "running/fleet",
+              "running/shutdown-rollout"
+            ]
+          },
+          {
+            "group": "Worker API",
+            "pages": [
+              "workers/cloudflare-compat",
+              "workers/durable-objects",
+              "workers/rpc",
+              "workers/websockets",
+              "workers/node-imports",
+              "workers/wasm"
+            ]
+          },
+          {
+            "group": "Operations",
+            "pages": [
+              "operations/diagnose",
+              "operations/environment-variables",
+              "operations/security",
+              "operations/fencing",
+              "operations/limitations"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Self-hosted Durable Objects compatible with the Cloudflare Workers API",
+    "Each cell (Durable Object) has its own private SQLite database",
+    "Continuous SQLite replication to S3-compatible or Google Cloud Storage",
+    "No control plane, no consensus — coordination through bucket conditional writes",
+    "Module Workers, JS RPC, service bindings, hibernatable WebSockets, static assets",
+    "Graceful node shutdown with ownership handoff to peers",
+    "Memory pressure shedding with LRU eviction",
+    "OpenTelemetry (OTLP) telemetry support",
+    "Docker/container support with multi-architecture images (x86-64 and ARM64)",
+    "WebAssembly support via V8"
+  ],
+  "publicApiSurface": [
+    "celld --bucket --listen --internal-listen --advertise",
+    "celld deploy <dir> --bucket --endpoint --region",
+    "celld diagnose --bucket --endpoint --region --peer",
+    "CELLD_BUCKET",
+    "CELLD_ADDR / --listen",
+    "CELLD_INTERNAL_ADDR / --internal-listen",
+    "CELLD_ADVERTISE / --advertise",
+    "CELLD_MAX_RESIDENT_CELLS",
+    "CELLD_MAX_RSS_MB",
+    "CELLD_OUTPUT_GATE",
+    "CELLD_ACTIVATIONS",
+    "CELLD_OPERATION_DEADLINE_MS",
+    "CELLD_SHUTDOWN_DRAIN_MS",
+    "CELLD_WORKER_LOADER",
+    "CELLD_VAR_* / CELLD_VARS_FILE",
+    "CELLD_LTX_COMPACTION",
+    "/__celld/health (public listener)",
+    "/state (internal operator API)",
+    "/cell/NAME (internal operator API)",
+    "/evict/NAME (internal operator API)",
+    "/do/NAME (internal operator API)",
+    "POST /shutdown (internal operator API)",
+    "POST /shutdown?handoff=preserve (internal operator API)",
+    "DurableObject (fetch, alarm, webSocketMessage, webSocketClose, webSocketError)",
+    "DurableObjectState.storage (SQLite-backed)",
+    "WorkerEntrypoint / RpcTarget (JS RPC)",
+    "wrangler.jsonc: name, main, compatibility_date, compatibility_flags, durable_objects, migrations, assets, services, vars"
+  ]
+}

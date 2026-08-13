@@ -1,20 +1,52 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "Celld: Self-Hosted Distributed Durable Objects"
+sidebarTitle: "Home"
+description: "Celld runs Cloudflare Workers and Durable Objects on your own machines, backed by S3-compatible or Google Cloud Storage. No control plane, no consensus."
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+Celld is an open-source daemon that lets you run Cloudflare Workers and Durable Objects on your own infrastructure. Each object — called a **cell** — is a named, stateful unit with its own private SQLite database, continuously replicated to an object-storage bucket you own. Nodes coordinate through that bucket alone, with no control plane and no consensus service.
 
-<Tip>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
-</Tip>
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Deploy the counter example and run your first node in minutes.
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Install the celld binary or pull the container image.
+  </Card>
+  <Card title="Worker API" icon="code" href="/workers/cloudflare-compat">
+    Explore the supported Cloudflare Workers and Durable Objects surface.
+  </Card>
+  <Card title="Operations" icon="server" href="/operations/environment-variables">
+    Configure nodes, tune memory limits, and operate a production fleet.
+  </Card>
+</CardGroup>
 
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
-</Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>
+## How celld works
+
+Every celld node embeds V8 and executes Wrangler bundles. The fleet shares one bucket — S3-compatible or Google Cloud Storage — which holds deployments, cell state, and ownership records. Object-storage compare-and-swap ensures exactly one node owns a cell at a time, without a membership protocol or consensus service.
+
+Celld continuously replicates each cell's SQLite database to the bucket. When a cell moves or an inactive cell activates, its new owner restores that database and resumes execution. The bucket is the durable source of truth; nodes are replaceable.
+
+<CardGroup cols={3}>
+  <Card title="Object Storage" icon="database" href="/storage/s3-compatible">
+    Set up S3-compatible or GCS buckets for your fleet.
+  </Card>
+  <Card title="Deploy an App" icon="upload" href="/running/deploy">
+    Deploy Wrangler projects with `celld deploy`.
+  </Card>
+  <Card title="Run a Fleet" icon="network-wired" href="/running/fleet">
+    Add nodes and operate a distributed fleet.
+  </Card>
+</CardGroup>
+
+## What you can build with cells
+
+A cell is the right primitive for any workload that divides into named, stateful units:
+
+- **Real-time applications** — a multiplayer game, chat room, or collaborative document is one cell. The cell holds the WebSocket connections and room state, so no external message bus is needed.
+- **AI agents** — each agent is one cell with its own memory, schedule, and inbox. Idle agents hibernate to the bucket, so a large fleet costs almost nothing between events.
+- **Sharded web applications** — one cell per user, tenant, or device shards the application from the start. No shared database means no shared contention.
+
+<Note>
+  Celld is currently in alpha. Review the [limitations](/operations/limitations) and [security](/operations/security) pages before operating a public fleet.
+</Note>
