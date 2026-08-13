@@ -1,5 +1,5 @@
 ---
-title: "Node.js Built-in Module Compatibility in Celld"
+title: "Node.js Built-in Module Compatibility in Celld Workers"
 sidebarTitle: "Node.js Imports"
 description: "Use node: specifiers in celld Workers. Covers fully implemented, partial, and unimplemented Node.js modules with notes on known silent gaps."
 ---
@@ -28,12 +28,6 @@ The following modules are fully available with no known gaps:
 | `node:util` | `promisify`, `inspect`, `types`, `TextEncoder` / `TextDecoder`, and more. |
 
 ## Partial implementations
-
-<Warning>
-  Unimplemented modules give **inert stubs** and do not fail the import. If
-  code imports `node:http` it will load without error, but any call on the
-  module will do nothing or throw at runtime. This is a known silent gap.
-</Warning>
 
 | Module | What works | What does not work |
 | --- | --- | --- |
@@ -69,6 +63,12 @@ const derived = pbkdf2Sync(password, salt, 100_000, 32, "sha256");
 ```
 
 ## Not implemented
+
+<Warning>
+  Unimplemented modules give **inert stubs** and do not fail the import. If
+  code imports `node:http` it will load without error, but any call on the
+  module will do nothing or throw at runtime. This is a known silent gap.
+</Warning>
 
 The following modules do not have runtime implementations. Imports succeed but the module is an inert stub:
 

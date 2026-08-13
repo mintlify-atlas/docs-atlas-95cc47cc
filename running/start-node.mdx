@@ -15,7 +15,7 @@ explicitly so that traffic is routed to the right place.
 ## Local development
 
 For a single local node you need only the three bucket settings. The public
-Worker listener defaults to `localhost:8080`:
+Worker listener defaults to `127.0.0.1:8080`:
 
 ```sh
 celld \
@@ -105,7 +105,7 @@ celld enforces several rules at startup to prevent common misconfiguration:
 
 Every celld node exposes a health endpoint on the **public** listener:
 
-```
+```http
 GET /__celld/health
 ```
 
@@ -121,27 +121,30 @@ receives SIGTERM or SIGINT, before it starts handing off cell ownership. See
 
 ## Docker
 
-To run a celld node in a Docker container, mount a work directory for SQLite
-files and pass the network, bucket, and listener settings through environment
-variables and flags:
+To run a celld node in a Docker container, create a named volume for SQLite
+files, then pass the network, bucket, and listener settings through environment
+variables and CLI flags:
 
 ```sh
-docker run \
-  -v /var/lib/celld:/var/lib/celld \
-  --network host \
-  -e AWS_ACCESS_KEY_ID="$AWS_ACCESS_KEY_ID" \
-  -e AWS_SECRET_ACCESS_KEY="$AWS_SECRET_ACCESS_KEY" \
-  -e AWS_REGION="$AWS_REGION" \
-  -e S3_ENDPOINT="$S3_ENDPOINT" \
-  -e CELLD_BUCKET="$CELLD_BUCKET" \
-  ghcr.io/denoland/celld:latest \
+docker volume create celld-state
+docker run --rm --network host \
+  -e AWS_ACCESS_KEY_ID \
+  -e AWS_SECRET_ACCESS_KEY \
+  -e AWS_SESSION_TOKEN \
+  -e CELLD_WATCH=/var/lib/celld/state \
+  -v celld-state:/var/lib/celld \
+  ghcr.io/denoland/celld \
+  --bucket s3://my-cells-bucket \
+  --endpoint https://ACCOUNT.r2.cloudflarestorage.com \
+  --region auto \
   --listen 0.0.0.0:8080 \
   --internal-listen 10.0.0.12:8081 \
   --advertise node-a.internal:8081
 ```
 
-`--network host` gives the container direct access to the host network
-interfaces, which makes the `--internal-listen` IP address available without
-additional port-mapping configuration. If you use bridge networking instead,
-ensure that `--advertise` resolves to the address that other containers (or
-hosts) use to reach this container's internal port.
+Drop `--endpoint` and `--region` for AWS S3. `--network host` gives the
+container direct access to the host network interfaces, which makes the
+`--internal-listen` IP address available without additional port-mapping
+configuration. If you use bridge networking instead, ensure that `--advertise`
+resolves to the address that other containers (or hosts) use to reach this
+container's internal port.

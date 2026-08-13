@@ -4,21 +4,21 @@ sidebarTitle: "Introduction"
 description: "Learn what celld is, how it works, and what you can build with cells — named, stateful Durable Objects backed by SQLite and S3-compatible storage."
 ---
 
-<Note>
-  celld is currently in **alpha**. Before operating a public fleet, review the
-  [known limitations](/operations/limitations).
-</Note>
-
 celld is an open-source daemon that runs Cloudflare Workers and Durable Objects
 on your own machines. Each object — called a **cell** — is a small server with
 a name and its own private SQLite database. celld addresses a cell by name and
 continuously replicates its database to a bucket that you own. That bucket can
-be any S3-compatible store or Google Cloud Storage. Nodes coordinate through
-the bucket alone — there is no control plane, no membership protocol, and no
-consensus service. Because every cell is its own isolated database, your
-application shards by construction: contention and cascading failures from a
-single shared store are designed out from the start, not managed after the
-fact.
+be an S3-compatible store (from the list of qualified providers) or Google
+Cloud Storage. Nodes coordinate through the bucket alone — there is no control
+plane, no membership protocol, and no consensus service. Because every cell is
+its own isolated database, your application shards by construction: contention
+and cascading failures from a single shared store are designed out from the
+start, not managed after the fact.
+
+<Note>
+  celld is currently in **alpha**. Before operating a public fleet, review the
+  [known limitations](/operations/limitations).
+</Note>
 
 ## How it works
 
@@ -56,7 +56,7 @@ change:
 |---|---|
 | **Resident** | The cell is in memory on a node. This is the umbrella state that covers both active and idle. |
 | **Active** | The cell is in memory and doing work — handling a request, running an alarm, or serving a WebSocket message. |
-| **Idle** | The cell is in memory but waiting. celld may remove it from memory at any time. |
+| **Idle** | The cell is in memory but waiting. celld removes an idle cell from memory. |
 | **Hibernated** | The cell has left memory but retains its hibernatable WebSocket connections and stays assigned to its node. The constructor runs again on the next event, exactly as a cold start does, but the WebSocket clients remain connected. |
 | **Inactive** | No node holds the cell. It exists only as an object in the bucket and costs almost nothing. Every cell starts in this state and returns to it when it is shed under memory pressure or when its node stops. |
 
@@ -94,23 +94,24 @@ and an idle cell hibernates to the bucket at near-zero cost.
 
 ## Supported storage backends
 
-celld works with any storage backend that provides **conditional writes** and
-**read-after-write consistency**. These are the requirements the ownership and
-fencing protocol depends on.
+The store must provide **conditional writes** and **read-after-write
+consistency** — the ownership and fencing protocol depends on both.
 
-**S3-compatible stores (qualified):**
+**Qualified stores:**
 - Amazon S3
 - Cloudflare R2
+- Google Cloud Storage
 - Azure Blob Storage
 - Tigris
 
-**Google Cloud Storage:** Use a `gs://` bucket prefix. celld uses the Cloud
+**Google Cloud Storage** uses a `gs://` bucket prefix. celld uses the Cloud
 Storage XML API with generation preconditions. Authentication uses Application
 Default Credentials, or you can point `GOOGLE_APPLICATION_CREDENTIALS` at a
-service-account key.
+service-account key. A `gs://` bucket takes no `S3_ENDPOINT` and no `AWS_*`
+credentials.
 
 **Stores that do not qualify:** MinIO (community edition), Backblaze B2,
-Hetzner Object Storage, and DigitalOcean Spaces do not provide the required
+Hetzner, and DigitalOcean Spaces do not provide the required
 conditional-write semantics.
 
 A bucket value can include a key prefix — for example,

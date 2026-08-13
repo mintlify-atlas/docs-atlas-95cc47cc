@@ -57,15 +57,15 @@ celld does not terminate TLS on the internal listener. If the private network do
 
 The following paths are available on the internal listener:
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/state` | Reports current occupancy, eviction, and restoration values. Available during graceful shutdown drain. |
-| `GET` | `/cell/NAME` | Resolves or activates a cell for an operator check. |
-| `POST` | `/evict/NAME` | Evicts a resident cell. |
-| `GET` | `/do/NAME` | Sends a direct Durable Object request. |
-| `POST` | `/shutdown` | Starts a graceful ownership handoff. |
-| `POST` | `/shutdown?handoff=preserve` | Prepares a clean same-node reload and keeps the ownership records. |
-| `GET` | `/__celld/probe` | Serves the signed diagnostic probe used by `celld diagnose`. |
+| Path | Description |
+| --- | --- |
+| `/state` | Reports current occupancy, eviction, and restoration values. Remains available during graceful shutdown drain. |
+| `/cell/NAME` | Resolves or activates a cell for an operator check. |
+| `/evict/NAME` | Evicts a resident cell. |
+| `/do/NAME` | Sends a direct Durable Object request. |
+| `POST /shutdown` | Starts a graceful ownership handoff. |
+| `POST /shutdown?handoff=preserve` | Prepares a clean same-node reload and keeps the ownership records. |
+| `GET /__celld/probe` | Serves the signed diagnostic probe used by `celld diagnose`. Also available during graceful shutdown drain. |
 
 <Note>
   The operator API is an alpha interface. A release can change its paths or response formats without notice. Keep your operator tooling and the celld release at the same version.

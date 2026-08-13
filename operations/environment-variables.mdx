@@ -1,5 +1,5 @@
 ---
-title: "Celld Environment Variables Reference"
+title: "Celld Environment Variables: Configuration Reference"
 sidebarTitle: "Environment Variables"
 description: "Complete reference for all celld environment variables: storage, networking, memory limits, replication tuning, and advanced options."
 ---
@@ -34,6 +34,9 @@ celld reads its configuration from environment variables. Every command-line fla
 | `CELLD_MAX_RSS_MB` | Memory threshold in MiB for pressure-based cell shedding. Set to `0` to disable pressure shedding. | 80% of available memory |
 | `CELLD_ACTIVATIONS` | Limit for concurrent cold-cell activations (cells being restored from bucket storage). | `min(CPU count, 128)` |
 | `CELLD_MAX_LOADED_WORKERS` | Limit for concurrently loaded workers (used with `CELLD_WORKER_LOADER`). | `256` |
+| `CELLD_MAX_REQUESTS` | Maximum number of concurrent requests a node will accept. | none (unlimited) |
+| `CELLD_MAX_STATELESS_ISOLATES` | Maximum number of concurrently loaded stateless (non-Durable Object) isolates. | CPU count |
+| `CELLD_EVICTIONS` | Number of concurrent evictions the node runs at once. | `4` |
 
 ## Replication & Durability
 
@@ -52,6 +55,9 @@ celld reads its configuration from environment variables. Every command-line fla
 | `CELLD_OPERATION_DEADLINE_MS` | Deadline in milliseconds for non-restore operations. | `15000` |
 | `CELLD_SHUTDOWN_DRAIN_MS` | Maximum time in milliseconds allowed for the full graceful-shutdown drain. Must be set below the orchestrator's stop grace period (e.g. systemd `TimeoutStopSec`, Kubernetes `terminationGracePeriodSeconds`). | `25000` |
 | `CELLD_RELEASES` | Number of concurrent cell releases allowed during shutdown. A higher value drains faster but generates more concurrent bucket writes. | `128` |
+| `CELLD_IDLE_EVICT_S` | Age in seconds after which an idle cell is evicted. Off unless set. | off |
+| `CELLD_FETCH_TIMEOUT_S` | Timeout in seconds for outbound `fetch()` calls from a Worker. | `120` |
+| `CELLD_HANDLER_BUDGET_S` | Maximum wall-clock seconds a JavaScript handler may run before it is aborted. | `300` |
 
 ## Other
 

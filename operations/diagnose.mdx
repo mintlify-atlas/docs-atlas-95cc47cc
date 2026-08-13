@@ -1,5 +1,5 @@
 ---
-title: "Diagnose and Monitor a Celld Fleet"
+title: "Diagnose and Monitor a Celld Fleet with celld diagnose"
 sidebarTitle: "Diagnose"
 description: "Use celld diagnose to probe all nodes, inspect node leases, and identify unreachable peers, protocol mismatches, and expired records."
 ---
@@ -43,13 +43,13 @@ Each node line in the output also includes the following live counters sampled f
 | Field | Meaning |
 | --- | --- |
 | `restoring` | Cold routes currently holding an activation permit or waiting for one |
-| `resident` | Cells currently resident in memory |
+| `resident_cells` | Cells currently resident in memory |
 | `websockets` | Open WebSocket connections |
-| `rss` | Resident set size of the node process |
-| `cpu` | CPU utilisation sample |
-| `fds` | Open file-descriptor count |
-| `pressure` | Memory-pressure indicator |
-| `shedding` | Whether the node is currently shedding cells due to pressure |
+| `rss_bytes` | Resident set size of the node process in bytes |
+| `cpu_percent` | CPU utilisation sample |
+| `fds` | Open and limit file-descriptor counts |
+| `pressured` | Whether the node is currently under memory pressure |
+| `shed_cells` | Number of cells shed due to pressure |
 
 ## The `restoring` field and rolling updates
 
@@ -65,9 +65,9 @@ A safe rolling-update loop looks like this:
 
 ```sh
 # For each node in the fleet:
-#   1. Send SIGTERM to the node.
-#   2. Poll /state on the next-to-restart node until restoring=0.
-#   3. Restart that node, wait for /__celld/health to return 200.
+#   1. Send SIGTERM to the node and wait for shutdown to complete.
+#   2. Start the replacement node; wait for /__celld/health to return 200.
+#   3. Poll /state on the replacement node until restoring=0.
 #   4. Move to the next node.
 ```
 
@@ -75,15 +75,15 @@ A safe rolling-update loop looks like this:
 
 The internal listener exposes an unauthenticated operator API. All paths below are on the `--internal-listen` address.
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/state` | Reports current occupancy, eviction, and restoration values. Remains available throughout a graceful shutdown drain. |
-| `GET` | `/cell/NAME` | Resolves or activates a named cell for an operator check. |
-| `POST` | `/evict/NAME` | Evicts a resident cell immediately. |
-| `GET` | `/do/NAME` | Sends a direct Durable Object request to the named cell. |
-| `POST` | `/shutdown` | Starts a graceful ownership handoff, identical to SIGTERM. |
-| `POST` | `/shutdown?handoff=preserve` | Prepares a clean same-node reload and keeps the ownership records intact. |
-| `GET` | `/__celld/probe` | Serves the signed diagnostic probe consumed by `celld diagnose`. |
+| Path | Description |
+| --- | --- |
+| `/state` | Reports current occupancy, eviction, and restoration values. Remains available throughout a graceful shutdown drain. |
+| `/cell/NAME` | Resolves or activates a named cell for an operator check. |
+| `/evict/NAME` | Evicts a resident cell. |
+| `/do/NAME` | Sends a direct Durable Object request to the named cell. |
+| `POST /shutdown` | Starts a graceful ownership handoff, identical to SIGTERM. |
+| `POST /shutdown?handoff=preserve` | Prepares a clean same-node reload and keeps the ownership records intact. |
+| `GET /__celld/probe` | Serves the signed diagnostic probe consumed by `celld diagnose`. Also available during graceful shutdown drain. |
 
 A `/state` response looks like this:
 

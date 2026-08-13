@@ -1,7 +1,7 @@
 ---
 title: "JS RPC: Method Calls on Durable Objects and Workers"
 sidebarTitle: "RPC"
-description: "Call methods on Durable Object stubs and named Worker entrypoints using the Workers JS RPC system. Covers arguments, returns, pipelining, and current limits."
+description: "Call methods on Durable Object stubs and named Worker entrypoints with the Workers JS RPC system. Covers arguments, returns, pipelining, and limits."
 ---
 
 Celld implements the Workers [JS RPC system](https://developers.cloudflare.com/workers/runtime-apis/rpc/): `WorkerEntrypoint` and `RpcTarget` from `cloudflare:workers`, named entrypoints on service bindings, and method calls on Durable Object stubs. Arguments and returns use structured clone. Values that cannot be cloned — functions, streams, `RpcTarget` instances — travel as **stubs**: the receiver gets a handle, and calling it runs the code back where it came from.
@@ -34,7 +34,7 @@ export class Account extends DurableObject {
     return (await this.state.storage.get("balance")) ?? 0;
   }
 
-  // Arrays of plain values are structured-cloneable and cross isolates fine.
+  // Cloneable in, cloneable out — the shape a cross-isolate call needs.
   async depositMany(amounts) {
     const running = [];
     for (const amount of amounts) running.push(await this.deposit(amount));
@@ -172,7 +172,7 @@ export default {
   isolate. If you pass a function to a DO method, or return an `RpcTarget` from
   one, the call throws:
 
-  ```
+  ```text
   RPC stubs cannot cross isolate boundaries yet
   ```
 

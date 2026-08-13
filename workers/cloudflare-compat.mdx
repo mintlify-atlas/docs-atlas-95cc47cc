@@ -1,5 +1,5 @@
 ---
-title: "Cloudflare Workers API Compatibility in Celld"
+title: "Cloudflare Workers API Compatibility Reference in Celld"
 sidebarTitle: "Compatibility"
 description: "What celld supports from the Cloudflare Workers platform: services, runtime APIs, Wrangler config keys, and what is explicitly out of scope."
 ---
@@ -54,6 +54,7 @@ A configuration key or binding that is not available must fail loudly, at deploy
 | Performance and timers | `setTimeout` / `clearTimeout`, `setImmediate`, `scheduler.wait()`. `setInterval` throws. `performance.now()` has millisecond resolution. Other `performance` members are stubs. |
 | Console | `log` / `info` / `warn` / `error` are real. `debug` / `trace` / `group` / `table` do nothing. `assert` / `time` / `count` are absent. |
 | Node.js compatibility | **Partial.** See [Node.js Imports](/workers/node-imports). |
+| Facets (`ctx.facets`) | **No.** A Durable Object cannot create a facet, and `ctx.facets` is not defined. `ctx.exports` gives no stub for a Durable Object class that the configuration does not declare. |
 | Cache (`caches`) | **No.** |
 | HTMLRewriter | **No.** |
 | TCP sockets (`cloudflare:sockets`) | **No.** |
